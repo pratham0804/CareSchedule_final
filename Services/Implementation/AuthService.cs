@@ -7,7 +7,7 @@ using CareSchedule.Repositories.Interface;
 
 namespace CareSchedule.Services.Implementation
 {
-    public class AuthService(IUserRepository _userRepo, IAuditLogService _auditService) : IAuthService
+    public class AuthService(IUserRepository _userRepo, IAuditLogService _auditService, IJwtTokenService _jwtTokenService) : IAuthService
     {
         private static readonly string[] AllowedRoles = new[]
         {
@@ -39,6 +39,8 @@ namespace CareSchedule.Services.Implementation
             if (string.Equals(user.Status, "Locked", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("User account is locked.");
 
+            var token = _jwtTokenService.GenerateToken(user);
+           
             _auditService.CreateAudit(new AuditLogCreateDto
             {
                 UserId = user.UserId,
@@ -53,7 +55,8 @@ namespace CareSchedule.Services.Implementation
                 Name = user.Name,
                 Role = user.Role,
                 Email = user.Email,
-                Status = user.Status
+                Status = user.Status,
+                Token = token
             };
         }
 
