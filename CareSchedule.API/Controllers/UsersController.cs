@@ -1,6 +1,7 @@
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
 using CareSchedule.Services.Interface;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CareSchedule.API.Controllers
@@ -9,6 +10,7 @@ namespace CareSchedule.API.Controllers
     [Route("api/iam/users")]
     public class UsersController(IUserService _userservice) : ControllerBase
     {
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public IActionResult Search([FromQuery] UserSearchQuery q)
             => Ok(ApiResponse<object>.Ok(_userservice.SearchUser(q)));

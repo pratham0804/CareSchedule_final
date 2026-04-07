@@ -11,6 +11,21 @@ namespace CareSchedule.API.Middleware
             try
             {
                 await _next(context);
+
+                // Handle cases where the framework sets 401 or 403 without an exception
+                if (!context.Response.HasStarted)
+                {
+                    if (context.Response.StatusCode == (int)HttpStatusCode.Forbidden)
+                    {
+                        await WriteResponse(context, HttpStatusCode.Forbidden, 
+                            "FORBIDDEN", "You do not have the required permissions to access this resource.");
+                    }
+                    else if (context.Response.StatusCode == (int)HttpStatusCode.Unauthorized)
+                    {
+                        await WriteResponse(context, HttpStatusCode.Unauthorized, 
+                            "UNAUTHORIZED", "Authentication is required to access this resource.");
+                    }
+                }
             }
             catch (KeyNotFoundException ex)
             {
