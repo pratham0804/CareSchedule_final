@@ -64,5 +64,21 @@ namespace CareSchedule.Repositories.Implementation
 
             return q.OrderBy(s => s.StartTime).ToList();
         }
+
+        public IEnumerable<PublishedSlot> FindBySiteDateRange(int siteId, DateOnly startDate, DateOnly endDate, params string[] statuses)
+        {
+            var q = _db.PublishedSlots.Where(s => s.SiteId == siteId && s.SlotDate >= startDate && s.SlotDate <= endDate);
+
+            if (statuses != null && statuses.Length > 0)
+            {
+                var set = statuses
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Select(x => x.Trim())
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                q = q.Where(s => set.Contains(s.Status));
+            }
+
+            return q.OrderBy(s => s.SlotDate).ThenBy(s => s.StartTime).ToList();
+        }
     }
 }

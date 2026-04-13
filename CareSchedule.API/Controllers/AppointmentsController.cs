@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
@@ -7,33 +8,33 @@ namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("appointments")]
+    [Authorize(Roles = "FrontDesk,Provider,Patient,Admin")]
     public class AppointmentsController(IBookingService _bookingservice) : ControllerBase
     {
-        // POST /appointments  (Book)
         [HttpPost]
+        [Authorize(Roles = "FrontDesk,Patient,Admin")]
         public ActionResult<ApiResponse<AppointmentResponseDto>> Book([FromBody] BookAppointmentRequestDto dto)
         {
             var result = _bookingservice.Book(dto);
             return ApiResponse<AppointmentResponseDto>.Ok(result, "Appointment booked.");
         }
 
-        // PATCH /appointments/{appointmentId}  (Reschedule)
         [HttpPatch("{appointmentId:int}")]
+        [Authorize(Roles = "FrontDesk,Patient,Admin")]
         public ActionResult<ApiResponse<AppointmentResponseDto>> Reschedule(int appointmentId, [FromBody] RescheduleAppointmentRequestDto dto)
         {
             var result = _bookingservice.Reschedule(appointmentId, dto);
             return ApiResponse<AppointmentResponseDto>.Ok(result, "Appointment rescheduled.");
         }
 
-        // PATCH /appointments/{appointmentId}/cancel  (Cancel)
         [HttpPatch("{appointmentId:int}/cancel")]
+        [Authorize(Roles = "FrontDesk,Patient,Admin")]
         public ActionResult<ApiResponse<object>> Cancel(int appointmentId, [FromBody] CancelAppointmentRequestDto dto)
         {
             _bookingservice.Cancel(appointmentId, dto);
             return ApiResponse<object>.Ok(null, "Appointment cancelled.");
         }
 
-        // GET /appointments?patientId=&providerId=&siteId=&date=yyyy-MM-dd&status=
         [HttpGet]
         public ActionResult<ApiResponse<IEnumerable<AppointmentResponseDto>>> Search([FromQuery] AppointmentSearchRequestDto dto)
         {
@@ -41,7 +42,6 @@ namespace CareSchedule.API.Controllers
             return ApiResponse<IEnumerable<AppointmentResponseDto>>.Ok(list, "Appointments fetched.");
         }
 
-        // GET /appointments/{appointmentId}
         [HttpGet("{appointmentId:int}")]
         public ActionResult<ApiResponse<AppointmentResponseDto>> GetById(int appointmentId)
         {
@@ -50,6 +50,7 @@ namespace CareSchedule.API.Controllers
         }
 
         [HttpPatch("{appointmentId:int}/checked-in")]
+        [Authorize(Roles = "FrontDesk,Admin")]
         public ActionResult<ApiResponse<object>> MarkCheckedIn(int appointmentId)
         {
             _bookingservice.MarkCheckedIn(appointmentId);
@@ -57,6 +58,7 @@ namespace CareSchedule.API.Controllers
         }
 
         [HttpPatch("{appointmentId:int}/complete")]
+        [Authorize(Roles = "Provider,Admin")]
         public ActionResult<ApiResponse<object>> MarkComplete(int appointmentId)
         {
             _bookingservice.MarkComplete(appointmentId);
@@ -64,6 +66,7 @@ namespace CareSchedule.API.Controllers
         }
 
         [HttpPatch("{appointmentId:int}/no-show")]
+        [Authorize(Roles = "Provider,Admin")]
         public ActionResult<ApiResponse<object>> MarkNoShow(int appointmentId)
         {
             _bookingservice.MarkNoShow(appointmentId);

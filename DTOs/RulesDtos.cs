@@ -6,6 +6,7 @@ namespace CareSchedule.DTOs
     public class CreateCapacityRuleDto
     {
         public string Scope { get; set; } = "";
+        public int? ScopeId { get; set; }
         public int? MaxApptsPerDay { get; set; }
         public int? MaxConcurrentRooms { get; set; }
         public int BufferMin { get; set; }
@@ -16,6 +17,7 @@ namespace CareSchedule.DTOs
     public class UpdateCapacityRuleDto
     {
         public string? Scope { get; set; }
+        public int? ScopeId { get; set; }
         public int? MaxApptsPerDay { get; set; }
         public int? MaxConcurrentRooms { get; set; }
         public int? BufferMin { get; set; }
@@ -28,6 +30,7 @@ namespace CareSchedule.DTOs
     {
         public int RuleId { get; set; }
         public string Scope { get; set; } = "";
+        public int? ScopeId { get; set; }
         public int? MaxApptsPerDay { get; set; }
         public int? MaxConcurrentRooms { get; set; }
         public int BufferMin { get; set; }

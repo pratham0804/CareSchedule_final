@@ -80,6 +80,25 @@ namespace CareSchedule.DTOs
         public string Status { get; set; } = "Open";          // Open/Held/Closed
     }
 
+    // ---------- Blackout ----------
+    public class CreateBlackoutRequestDto
+    {
+        public int SiteId { get; set; }
+        public string StartDate { get; set; } = string.Empty;
+        public string EndDate { get; set; } = string.Empty;
+        public string? Reason { get; set; }
+    }
+
+    public class BlackoutResponseDto
+    {
+        public int BlackoutId { get; set; }
+        public int SiteId { get; set; }
+        public string StartDate { get; set; } = string.Empty;
+        public string EndDate { get; set; } = string.Empty;
+        public string? Reason { get; set; }
+        public string Status { get; set; } = "Active";
+    }
+
     // ---------- Slot Generation (internal trigger) ----------
     public class GenerateSlotsRequestDto
     {

@@ -45,7 +45,17 @@ namespace CareSchedule.Repositories.Implementation
                 .ToList();
         }
 
-        // Minimal helper: set EntityId of the *most recently added* Appointment event (same provider/site/start)
+        public CalendarEvent? GetByEntity(string entityType, int entityId)
+        {
+            return _db.CalendarEvents
+                .FirstOrDefault(e => e.EntityType == entityType && e.EntityId == entityId);
+        }
+
+        public void Update(CalendarEvent entity)
+        {
+            _db.CalendarEvents.Update(entity);
+        }
+
         public void SetLatestEntityId(string entityType, int entityId)
         {
             var ev = _db.CalendarEvents

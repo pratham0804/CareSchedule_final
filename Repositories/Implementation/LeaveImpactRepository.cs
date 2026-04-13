@@ -1,5 +1,5 @@
-using System;
 using System.Collections.Generic;
+using System.Linq;
 using CareSchedule.Models;
 using CareSchedule.Infrastructure.Data;
 using CareSchedule.Repositories.Interface;
@@ -10,22 +10,26 @@ namespace CareSchedule.Repositories.Implementation
     {
         public void Add(LeaveImpact entity)
         {
-            throw new NotImplementedException();
+            _db.LeaveImpacts.Add(entity);
+            _db.SaveChanges();
         }
 
         public void Update(LeaveImpact entity)
         {
-            throw new NotImplementedException();
+            _db.LeaveImpacts.Update(entity);
+            _db.SaveChanges();
         }
 
         public LeaveImpact? GetById(int impactId)
         {
-            throw new NotImplementedException();
+            return _db.LeaveImpacts.FirstOrDefault(i => i.ImpactId == impactId);
         }
 
         public IEnumerable<LeaveImpact> GetByLeaveId(int leaveId)
         {
-            throw new NotImplementedException();
+            return _db.LeaveImpacts
+                .Where(i => i.LeaveId == leaveId)
+                .ToList();
         }
     }
 }

@@ -18,6 +18,11 @@ namespace CareSchedule.Services.Interface
         // --------- Slots (Read-only) ---------
         IEnumerable<SlotResponseDto> GetOpenSlots(SlotSearchRequestDto dto);
 
+        // --------- Blackouts ---------
+        BlackoutResponseDto CreateBlackout(CreateBlackoutRequestDto dto);
+        void CancelBlackout(int blackoutId);
+        IEnumerable<BlackoutResponseDto> ListBlackouts(int siteId, string? startDate, string? endDate);
+
         // --------- Slot generation (internal trigger for MVP) ---------
         GenerateSlotsResponseDto GenerateSlots(GenerateSlotsRequestDto dto);
     }

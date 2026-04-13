@@ -33,6 +33,7 @@ namespace CareSchedule.Services.Implementation
             var entity = new CapacityRule
             {
                 Scope = dto.Scope.Trim(),
+                ScopeId = dto.ScopeId,
                 MaxApptsPerDay = dto.MaxApptsPerDay,
                 MaxConcurrentRooms = dto.MaxConcurrentRooms,
                 BufferMin = dto.BufferMin,
@@ -60,6 +61,7 @@ namespace CareSchedule.Services.Implementation
             if (entity == null) throw new KeyNotFoundException("Capacity rule not found.");
 
             if (!string.IsNullOrWhiteSpace(dto.Scope)) entity.Scope = dto.Scope.Trim();
+            if (dto.ScopeId.HasValue) entity.ScopeId = dto.ScopeId;
             if (dto.MaxApptsPerDay.HasValue) entity.MaxApptsPerDay = dto.MaxApptsPerDay;
             if (dto.MaxConcurrentRooms.HasValue) entity.MaxConcurrentRooms = dto.MaxConcurrentRooms;
             if (dto.BufferMin.HasValue) entity.BufferMin = dto.BufferMin.Value;
@@ -220,6 +222,7 @@ namespace CareSchedule.Services.Implementation
         {
             RuleId = e.RuleId,
             Scope = e.Scope,
+            ScopeId = e.ScopeId,
             MaxApptsPerDay = e.MaxApptsPerDay,
             MaxConcurrentRooms = e.MaxConcurrentRooms,
             BufferMin = e.BufferMin,

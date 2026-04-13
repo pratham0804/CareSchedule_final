@@ -284,6 +284,7 @@ public partial class CareScheduleContext : DbContext
 
             entity.Property(e => e.RuleId).HasColumnName("RuleID");
             entity.Property(e => e.Scope).HasMaxLength(20);
+            entity.Property(e => e.ScopeId).HasColumnName("ScopeID");
             entity.Property(e => e.Status)
                 .HasMaxLength(20)
                 .HasDefaultValue("Active");
@@ -797,6 +798,13 @@ public partial class CareScheduleContext : DbContext
             entity.Property(e => e.Status)
                 .HasMaxLength(20)
                 .HasDefaultValue("Active");
+
+            entity.Property(e => e.ProviderId).HasColumnName("ProviderID");
+
+            entity.HasOne(d => d.Provider).WithMany()
+                .HasForeignKey(d => d.ProviderId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK__User__ProviderID");
         });
 
         modelBuilder.Entity<Waitlist>(entity =>

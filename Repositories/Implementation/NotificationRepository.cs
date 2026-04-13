@@ -24,6 +24,12 @@ namespace CareSchedule.Repositories.Implementation
                 .ToList();
         }
 
+        public int CountUnreadByUserId(int userId)
+        {
+            return _db.Notifications
+                .Count(n => n.UserId == userId && n.Status == "Unread");
+        }
+
         public void Update(Notification entity)
         {
             _db.Notifications.Update(entity);

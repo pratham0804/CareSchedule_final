@@ -9,10 +9,14 @@ namespace CareSchedule.Services.Interface
         ShiftTemplateResponseDto CreateShiftTemplate(CreateShiftTemplateDto dto);
         ShiftTemplateResponseDto UpdateShiftTemplate(int id, UpdateShiftTemplateDto dto);
         void DeleteShiftTemplate(int id);
+        ShiftTemplateResponseDto GetShiftTemplate(int id);
+        IEnumerable<ShiftTemplateResponseDto> SearchShiftTemplates(ShiftTemplateSearchDto dto);
 
         // Rosters
         RosterResponseDto CreateRoster(CreateRosterDto dto);
         RosterResponseDto PublishRoster(int rosterId, PublishRosterDto dto);
+        RosterResponseDto GetRoster(int id);
+        IEnumerable<RosterResponseDto> SearchRosters(RosterSearchDto dto);
 
         // Assignments
         RosterAssignmentResponseDto AssignStaff(CreateRosterAssignmentDto dto);
@@ -23,5 +27,7 @@ namespace CareSchedule.Services.Interface
         // On-Call
         OnCallResponseDto CreateOnCall(CreateOnCallDto dto);
         OnCallResponseDto UpdateOnCall(int id, UpdateOnCallDto dto);
+        OnCallResponseDto GetOnCall(int id);
+        IEnumerable<OnCallResponseDto> SearchOnCall(OnCallSearchDto dto);
     }
 }

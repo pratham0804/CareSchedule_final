@@ -1,4 +1,5 @@
 using CareSchedule.API.Contracts;
+using CareSchedule.API.Extensions;
 using CareSchedule.DTOs;
 using CareSchedule.Services.Interface;
 using Microsoft.AspNetCore.Authorization;
@@ -8,16 +9,23 @@ namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("api/iam/users")]
+    [Authorize(Roles = "Admin")]
     public class UsersController(IUserService _userservice) : ControllerBase
     {
-        [Authorize(Roles = "Admin")]
         [HttpGet]
         public IActionResult Search([FromQuery] UserSearchQuery q)
             => Ok(ApiResponse<object>.Ok(_userservice.SearchUser(q)));
 
         [HttpGet("{id:int}")]
+        [Authorize]
         public ActionResult<ApiResponse<UserDto>> Get(int id)
-            => Ok(ApiResponse<UserDto>.Ok(_userservice.GetUser(id)));
+        {
+            if (!User.IsAdmin() && !User.IsSelf(id))
+                return StatusCode(403, ApiResponse<object>.Fail(
+                    new { code = "ROLE_FORBIDDEN" }, "You can only view your own profile."));
+
+            return Ok(ApiResponse<UserDto>.Ok(_userservice.GetUser(id)));
+        }
 
         [HttpPost]
         public ActionResult<ApiResponse<UserDto>> Create([FromBody] UserCreateDto dto)
@@ -48,7 +56,7 @@ namespace CareSchedule.API.Controllers
             return Ok(ApiResponse<object>.Ok(new { id }, "User activated."));
         }
 
-         [HttpPatch("{id:int}/lock")]
+        [HttpPatch("{id:int}/lock")]
         public ActionResult<ApiResponse<object>> Lock(int id)
         {
             _userservice.LockUser(id);
@@ -60,13 +68,6 @@ namespace CareSchedule.API.Controllers
         {
             _userservice.UnlockUser(id);
             return Ok(ApiResponse<object>.Ok(new { id }, "User unlocked."));
-        }
-
-        [HttpPatch("{id:int}/reset-password")]
-        public ActionResult<ApiResponse<object>> ResetPassword(int id)
-        {
-            _userservice.ResetPassword(id);
-            return Ok(ApiResponse<object>.Ok(new { id }, "Password reset."));
         }
     }
 }

@@ -96,6 +96,26 @@ namespace CareSchedule.DTOs
         public string? Status { get; set; }
     }
 
+    // --------- Search DTOs ---------
+    public class ShiftTemplateSearchDto
+    {
+        public int? SiteId { get; set; }
+        public string? Role { get; set; }
+        public string? Status { get; set; }
+    }
+
+    public class RosterSearchDto
+    {
+        public int? SiteId { get; set; }
+        public string? Status { get; set; }
+    }
+
+    public class OnCallSearchDto
+    {
+        public int? SiteId { get; set; }
+        public string? Date { get; set; }
+    }
+
     // --------- OnCallCoverage ---------
     public class CreateOnCallDto
     {

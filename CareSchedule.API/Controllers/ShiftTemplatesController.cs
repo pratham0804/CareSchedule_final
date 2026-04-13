@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
@@ -7,8 +8,23 @@ namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("shift-templates")]
+    [Authorize(Roles = "Operations,Admin")]
     public class ShiftTemplatesController(IRosterService _shifttemplateservice) : ControllerBase
     {
+        [HttpGet]
+        public ActionResult<ApiResponse<IEnumerable<ShiftTemplateResponseDto>>> Search([FromQuery] ShiftTemplateSearchDto dto)
+        {
+            var list = _shifttemplateservice.SearchShiftTemplates(dto);
+            return ApiResponse<IEnumerable<ShiftTemplateResponseDto>>.Ok(list, "Shift templates fetched.");
+        }
+
+        [HttpGet("{id:int}")]
+        public ActionResult<ApiResponse<ShiftTemplateResponseDto>> GetById(int id)
+        {
+            var result = _shifttemplateservice.GetShiftTemplate(id);
+            return ApiResponse<ShiftTemplateResponseDto>.Ok(result, "Shift template fetched.");
+        }
+
         [HttpPost]
         public ActionResult<ApiResponse<ShiftTemplateResponseDto>> Create([FromBody] CreateShiftTemplateDto dto)
         {

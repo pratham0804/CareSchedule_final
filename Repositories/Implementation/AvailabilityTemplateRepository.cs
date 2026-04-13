@@ -41,5 +41,10 @@ namespace CareSchedule.Repositories.Implementation
                       .ThenBy(t => t.StartTime)
                       .ToList();
         }
+
+        public bool AnyActiveByProvider(int providerId)
+        {
+            return _db.AvailabilityTemplates.Any(t => t.ProviderId == providerId && t.Status == "Active");
+        }
     }
 }

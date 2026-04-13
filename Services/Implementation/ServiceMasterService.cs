@@ -5,9 +5,13 @@ using CareSchedule.Services.Interface;
 
 namespace CareSchedule.Services.Implementation
 {
-    public class ServiceMasterService(IServiceRepository _servicerepo) : IServiceMasterService
+    public class ServiceMasterService(
+        IServiceRepository _servicerepo,
+        IAuditLogService _auditService,
+        IProviderServiceRepository _psRepo) : IServiceMasterService
     {
         private static readonly string[] ValidVisitTypes = { "New", "FollowUp", "Procedure" };
+
         public List<ServiceDto> GetAllServices()
         {
             var services = _servicerepo.GetAll();
@@ -42,6 +46,14 @@ namespace CareSchedule.Services.Implementation
             };
 
             entity = _servicerepo.Create(entity);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "CreateService",
+                Resource = "Service",
+                Metadata = $"{{\"serviceId\":{entity.ServiceId},\"name\":\"{entity.Name}\"}}"
+            });
+
             return Map(entity);
         }
 
@@ -74,6 +86,14 @@ namespace CareSchedule.Services.Implementation
                 entity.BufferAfterMin = dto.BufferAfterMin.Value;
 
             _servicerepo.Update(entity);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "UpdateService",
+                Resource = "Service",
+                Metadata = $"{{\"serviceId\":{entity.ServiceId}}}"
+            });
+
             return Map(entity);
         }
 
@@ -84,8 +104,18 @@ namespace CareSchedule.Services.Implementation
 
             if (entity.Status == "Inactive") return;
 
+            if (_psRepo.AnyActiveByService(id))
+                throw new InvalidOperationException("Cannot deactivate service: active provider-service mappings exist.");
+
             entity.Status = "Inactive";
             _servicerepo.Update(entity);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "DeactivateService",
+                Resource = "Service",
+                Metadata = $"{{\"serviceId\":{entity.ServiceId}}}"
+            });
         }
 
         public void ActivateService(int id)
@@ -97,6 +127,13 @@ namespace CareSchedule.Services.Implementation
 
             entity.Status = "Active";
             _servicerepo.Update(entity);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "ActivateService",
+                Resource = "Service",
+                Metadata = $"{{\"serviceId\":{entity.ServiceId}}}"
+            });
         }
 
         private static ServiceDto Map(Service s) => new()

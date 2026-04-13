@@ -32,6 +32,8 @@ namespace CareSchedule.Services.Implementation
             IProviderRepository _providerRepo,
             IServiceRepository _serviceRepo,
             IProviderServiceRepository _providerServiceRepo,
+            IBlackoutRepository _blackoutRepo,
+            IHolidayRepository _holidayRepo,
             IUnitOfWork _uow)
             : IAvailabilityService
     {
@@ -393,6 +395,132 @@ namespace CareSchedule.Services.Implementation
         }
 
         // =========================================================
+        // Blackouts
+        // =========================================================
+        public BlackoutResponseDto CreateBlackout(CreateBlackoutRequestDto dto)
+        {
+            EnsureSiteActive(dto.SiteId);
+
+            if (string.IsNullOrWhiteSpace(dto.StartDate))
+                throw new ArgumentException("StartDate is required.");
+            if (string.IsNullOrWhiteSpace(dto.EndDate))
+                throw new ArgumentException("EndDate is required.");
+
+            var startDate = ParseDateOnly(dto.StartDate);
+            var endDate = ParseDateOnly(dto.EndDate);
+            if (endDate < startDate)
+                throw new ArgumentException("EndDate must be on or after StartDate.");
+
+            var entity = new Blackout
+            {
+                SiteId = dto.SiteId,
+                StartDate = startDate,
+                EndDate = endDate,
+                Reason = dto.Reason?.Trim(),
+                Status = "Active"
+            };
+
+            _blackoutRepo.Add(entity);
+            _uow.SaveChanges();
+
+            var slotsToClose = _slotRepo.FindBySiteDateRange(dto.SiteId, startDate, endDate, "Open", "Held");
+            foreach (var s in slotsToClose)
+            {
+                s.Status = "Closed";
+                _slotRepo.Update(s);
+            }
+
+            for (var day = startDate; day <= endDate; day = day.AddDays(1))
+            {
+                var startDt = CombineUtc(day, new TimeOnly(0, 0));
+                var endDt = CombineUtc(day, new TimeOnly(23, 59));
+
+                _calendarRepo.Add(new CalendarEvent
+                {
+                    EntityType = "Blackout",
+                    EntityId = entity.BlackoutId,
+                    ProviderId = null,
+                    SiteId = dto.SiteId,
+                    RoomId = null,
+                    StartTime = startDt,
+                    EndTime = endDt,
+                    Status = "Active"
+                });
+            }
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "CreateBlackout",
+                Resource = "Blackout",
+                Metadata = SerializeJson(new
+                {
+                    entity.BlackoutId,
+                    entity.SiteId,
+                    StartDate = startDate.ToString("yyyy-MM-dd"),
+                    EndDate = endDate.ToString("yyyy-MM-dd"),
+                    ClosedSlots = slotsToClose.Count()
+                })
+            });
+
+            _uow.SaveChanges();
+
+            return MapBlackout(entity);
+        }
+
+        public void CancelBlackout(int blackoutId)
+        {
+            if (blackoutId <= 0) throw new ArgumentException("Invalid BlackoutID.");
+
+            var entity = _blackoutRepo.GetById(blackoutId)
+                ?? throw new KeyNotFoundException("Blackout not found.");
+
+            if (entity.Status == "Cancelled") return;
+
+            entity.Status = "Cancelled";
+            _blackoutRepo.Update(entity);
+
+            _calendarRepo.DeleteByEntity("Blackout", blackoutId);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "CancelBlackout",
+                Resource = "Blackout",
+                Metadata = SerializeJson(new { blackoutId })
+            });
+
+            _uow.SaveChanges();
+        }
+
+        public IEnumerable<BlackoutResponseDto> ListBlackouts(int siteId, string? startDate, string? endDate)
+        {
+            EnsureSiteActive(siteId);
+
+            IEnumerable<Blackout> items;
+            if (!string.IsNullOrWhiteSpace(startDate) && !string.IsNullOrWhiteSpace(endDate))
+            {
+                var sd = ParseDateOnly(startDate);
+                var ed = ParseDateOnly(endDate);
+                items = _blackoutRepo.ListBySiteDateRange(siteId, sd, ed);
+            }
+            else
+            {
+                items = _blackoutRepo.ListBySite(siteId);
+            }
+
+            return items.Select(MapBlackout).ToList();
+        }
+
+        private static BlackoutResponseDto MapBlackout(Blackout b) => new()
+        {
+            BlackoutId = b.BlackoutId,
+            SiteId = b.SiteId,
+            StartDate = b.StartDate.ToString("yyyy-MM-dd"),
+            EndDate = b.EndDate.ToString("yyyy-MM-dd"),
+            Reason = b.Reason,
+            Status = b.Status
+        };
+
+        // =========================================================
         // Slot generation (MVP trigger)
         // =========================================================
         public GenerateSlotsResponseDto GenerateSlots(GenerateSlotsRequestDto dto)
@@ -409,10 +537,22 @@ namespace CareSchedule.Services.Implementation
 
             var templates = _templateRepo.ListBySiteActive(dto.SiteId).ToList();
             var today = DateOnly.FromDateTime(DateTime.UtcNow.Date);
+            var endDate = today.AddDays(dto.Days - 1);
+
+            var holidays = _holidayRepo.Search(dto.SiteId, null, today, endDate, "Active", 1, 9999, null, null).Items;
+            var holidayDates = new HashSet<DateOnly>(holidays.Select(h => h.Date));
+            var blackouts = _blackoutRepo.ListBySiteDateRange(dto.SiteId, today, endDate).ToList();
 
             for (int offset = 0; offset < dto.Days; offset++)
             {
                 var day = today.AddDays(offset);
+
+                if (holidayDates.Contains(day))
+                    continue;
+
+                if (blackouts.Any(b => b.StartDate <= day && day <= b.EndDate))
+                    continue;
+
                 var dow = (int)day.DayOfWeek;
 
                 var todaysTemplates = templates.Where(t =>

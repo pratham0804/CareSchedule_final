@@ -15,5 +15,7 @@ namespace CareSchedule.Repositories.Interface
         IEnumerable<CalendarEvent> ListBySiteDate(int siteId, DateTime date);
         IEnumerable<CalendarEvent> ListByProviderDate(int providerId, DateTime date);
         void SetLatestEntityId(string entityType, int entityId);
+        CalendarEvent? GetByEntity(string entityType, int entityId);
+        void Update(CalendarEvent entity);
     }
 }

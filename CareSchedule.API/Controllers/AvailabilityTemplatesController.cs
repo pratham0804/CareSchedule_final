@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
@@ -7,25 +8,19 @@ namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("availability-templates")]
-    public class AvailabilityTemplatesController : ControllerBase
+    [Authorize(Roles = "Provider,FrontDesk,Admin")]
+    public class AvailabilityTemplatesController(IAvailabilityService _availabilityservice) : ControllerBase
     {
-        private readonly IAvailabilityService _availabilityservice;
-
-        public AvailabilityTemplatesController(IAvailabilityService availability)
-        {
-            _availabilityservice = availability;
-        }
-
-        // POST /availability-templates
         [HttpPost]
+        [Authorize(Roles = "Provider,Admin")]
         public ActionResult<ApiResponse<IdResponseDto>> Create([FromBody] CreateAvailabilityTemplateRequestDto dto)
         {
             var id = _availabilityservice.CreateTemplate(dto);
             return ApiResponse<IdResponseDto>.Ok(new IdResponseDto { Id = id }, "Template created.");
         }
 
-        // PUT /availability-templates/{templateId}
         [HttpPut("{templateId:int}")]
+        [Authorize(Roles = "Provider,Admin")]
         public ActionResult<ApiResponse<object>> Update(int templateId, [FromBody] UpdateAvailabilityTemplateRequestDto dto)
         {
             dto.TemplateId = templateId;
@@ -33,7 +28,6 @@ namespace CareSchedule.API.Controllers
             return ApiResponse<object>.Ok(null, "Template updated.");
         }
 
-        // GET /availability-templates?providerId=&siteId=
         [HttpGet]
         public ActionResult<ApiResponse<IEnumerable<AvailabilityTemplateResponseDto>>> List([FromQuery] int providerId, [FromQuery] int siteId)
         {

@@ -24,6 +24,8 @@ namespace CareSchedule.Services.Implementation
             INotificationRepository _notifRepo,
             IReminderScheduleRepository _reminderRepo,
             ISystemConfigRepository _configRepo,
+            ICapacityRuleRepository _capacityRuleRepo,
+            IWaitlistRepository _waitlistRepo,
             IAuditLogService _auditService)
             : IBookingService
     {
@@ -38,8 +40,7 @@ namespace CareSchedule.Services.Implementation
             if (!string.Equals(slot.Status, "Open", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("SLOT_UNAVAILABLE");
 
-            // Optional capacity rule (MVP): read default max/day from SystemConfig (if present)
-            var maxPerDay = _configRepo.GetInt("booking.capacity.default.maxPerProviderPerDay", null);
+            var maxPerDay = ResolveMaxPerDay(slot.ProviderId, slot.ServiceId, slot.SiteId, slot.SlotDate);
             if (maxPerDay.HasValue)
             {
                 var countToday = _apptRepo.CountByProviderDate(slot.ProviderId, slot.SiteId, slot.SlotDate, "Booked");
@@ -98,14 +99,17 @@ namespace CareSchedule.Services.Implementation
                     CreatedDate = DateTime.UtcNow
                 });
 
-                var defaultOffset = _configRepo.GetInt("reminder.default.offset.min", 1440) ?? 1440; // 24h
-                _reminderRepo.Add(new ReminderSchedule
+                var offsets = new[] { 1440, 60 }; // 24h and 1h before
+                foreach (var offset in offsets)
                 {
-                    AppointmentId = appt.AppointmentId,
-                    RemindOffsetMin = defaultOffset,
-                    Channel = "InApp",
-                    Status = "Pending"
-                });
+                    _reminderRepo.Add(new ReminderSchedule
+                    {
+                        AppointmentId = appt.AppointmentId,
+                        RemindOffsetMin = offset,
+                        Channel = "InApp",
+                        Status = "Pending"
+                    });
+                }
 
                 // 5) Audit
                 _auditService.CreateAudit(new AuditLogCreateDto
@@ -187,7 +191,18 @@ namespace CareSchedule.Services.Implementation
                     Reason = dto.Reason
                 });
 
-                // 5) Notification
+                // 5) Update CalendarEvent with new times
+                var calEvent = _calendarRepo.GetByEntity("Appointment", appt.AppointmentId);
+                if (calEvent != null)
+                {
+                    calEvent.ProviderId = appt.ProviderId;
+                    calEvent.SiteId = appt.SiteId;
+                    calEvent.StartTime = CombineUtc(appt.SlotDate, appt.StartTime);
+                    calEvent.EndTime = CombineUtc(appt.SlotDate, appt.EndTime);
+                    _calendarRepo.Update(calEvent);
+                }
+
+                // 6) Notification
                 _notifRepo.Add(new Notification
                 {
                     UserId = appt.PatientId,
@@ -197,7 +212,7 @@ namespace CareSchedule.Services.Implementation
                     CreatedDate = DateTime.UtcNow
                 });
 
-                // 6) Audit
+                // 7) Audit
                 _auditService.CreateAudit(new AuditLogCreateDto
                 {
                     Action = "RescheduleAppointment",
@@ -249,7 +264,42 @@ namespace CareSchedule.Services.Implementation
                     Reason = dto.Reason
                 });
 
-                // 4) Notification
+                // 4) Cancel pending reminders
+                var pendingReminders = _reminderRepo.GetPendingByAppointmentId(appt.AppointmentId);
+                foreach (var r in pendingReminders)
+                {
+                    r.Status = "Cancelled";
+                    _reminderRepo.Update(r);
+                }
+
+                // 5) Update CalendarEvent to Cancelled
+                var calEvent = _calendarRepo.GetByEntity("Appointment", appt.AppointmentId);
+                if (calEvent != null)
+                {
+                    calEvent.Status = "Cancelled";
+                    _calendarRepo.Update(calEvent);
+                }
+
+                // 6) Notify top waitlist entry
+                var waitlistEntries = _waitlistRepo.Search(appt.SiteId, appt.ProviderId, appt.ServiceId, null, "Open")
+                    .OrderBy(w => w.Priority == "High" ? 0 : w.Priority == "Medium" ? 1 : 2)
+                    .ThenBy(w => w.WaitId)
+                    .ToList();
+
+                if (waitlistEntries.Count > 0)
+                {
+                    var topEntry = waitlistEntries.First();
+                    _notifRepo.Add(new Notification
+                    {
+                        UserId = topEntry.PatientId,
+                        Message = $"A slot has opened up for your waitlisted appointment with provider {appt.ProviderId} on {appt.SlotDate:yyyy-MM-dd}.",
+                        Category = "Waitlist",
+                        Status = "Unread",
+                        CreatedDate = DateTime.UtcNow
+                    });
+                }
+
+                // 7) Patient notification
                 _notifRepo.Add(new Notification
                 {
                     UserId = appt.PatientId,
@@ -259,7 +309,7 @@ namespace CareSchedule.Services.Implementation
                     CreatedDate = DateTime.UtcNow
                 });
 
-                // 5) Audit
+                // 8) Audit
                 _auditService.CreateAudit(new AuditLogCreateDto
                 {
                     Action = "CancelAppointment",
@@ -294,6 +344,28 @@ namespace CareSchedule.Services.Implementation
         }
 
         // ------------------- helpers -------------------
+        private int? ResolveMaxPerDay(int providerId, int serviceId, int siteId, DateOnly date)
+        {
+            var rules = _capacityRuleRepo.GetActiveByDate(date).ToList();
+
+            var providerRule = rules.FirstOrDefault(r =>
+                r.Scope.Equals("Provider", StringComparison.OrdinalIgnoreCase) && r.ScopeId == providerId);
+            if (providerRule?.MaxApptsPerDay != null)
+                return providerRule.MaxApptsPerDay;
+
+            var serviceRule = rules.FirstOrDefault(r =>
+                r.Scope.Equals("Service", StringComparison.OrdinalIgnoreCase) && r.ScopeId == serviceId);
+            if (serviceRule?.MaxApptsPerDay != null)
+                return serviceRule.MaxApptsPerDay;
+
+            var siteRule = rules.FirstOrDefault(r =>
+                r.Scope.Equals("Site", StringComparison.OrdinalIgnoreCase) && r.ScopeId == siteId);
+            if (siteRule?.MaxApptsPerDay != null)
+                return siteRule.MaxApptsPerDay;
+
+            return _configRepo.GetInt("booking.capacity.default.maxPerProviderPerDay", null);
+        }
+
         private static DateTime CombineUtc(DateOnly date, TimeOnly time)
         {
             return new DateTime(date.Year, date.Month, date.Day, time.Hour, time.Minute, 0, DateTimeKind.Utc);
@@ -307,6 +379,13 @@ namespace CareSchedule.Services.Implementation
 
             appt.Status = "CheckedIn";
             _apptRepo.Update(appt);
+
+            var calEvent = _calendarRepo.GetByEntity("Appointment", appointmentId);
+            if (calEvent != null)
+            {
+                calEvent.Status = "CheckedIn";
+                _calendarRepo.Update(calEvent);
+            }
 
             _auditService.CreateAudit(new AuditLogCreateDto
             {
@@ -325,6 +404,13 @@ namespace CareSchedule.Services.Implementation
             appt.Status = "Completed";
             _apptRepo.Update(appt);
 
+            var calEvent = _calendarRepo.GetByEntity("Appointment", appointmentId);
+            if (calEvent != null)
+            {
+                calEvent.Status = "Completed";
+                _calendarRepo.Update(calEvent);
+            }
+
             _auditService.CreateAudit(new AuditLogCreateDto
             {
                 Action = "MarkComplete",
@@ -342,6 +428,13 @@ namespace CareSchedule.Services.Implementation
 
             appt.Status = "NoShow";
             _apptRepo.Update(appt);
+
+            var calEvent = _calendarRepo.GetByEntity("Appointment", appointmentId);
+            if (calEvent != null)
+            {
+                calEvent.Status = "NoShow";
+                _calendarRepo.Update(calEvent);
+            }
 
             _auditService.CreateAudit(new AuditLogCreateDto
             {

@@ -1,12 +1,14 @@
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
 using CareSchedule.Services.Interface;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("api/masterdata/providers")]
+    [Authorize]
     [Produces("application/json")]
     public class ProvidersController(IProviderMasterService _providerservice) : ControllerBase
     {
@@ -26,6 +28,7 @@ namespace CareSchedule.API.Controllers
                 : Ok(ApiResponse<ProviderDto>.Ok(provider));
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public IActionResult Create([FromBody] ProviderCreateDto dto)
         {
@@ -34,6 +37,7 @@ namespace CareSchedule.API.Controllers
                 ApiResponse<ProviderDto>.Ok(created, "Provider created."));
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id:int}")]
         public IActionResult Update(int id, [FromBody] ProviderUpdateDto dto)
         {
@@ -41,6 +45,7 @@ namespace CareSchedule.API.Controllers
             return Ok(ApiResponse<ProviderDto>.Ok(updated, "Provider updated."));
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id:int}")]
         public IActionResult Deactivate(int id)
         {
@@ -48,6 +53,7 @@ namespace CareSchedule.API.Controllers
             return Ok(ApiResponse<object>.Ok(new { id }, "Provider deactivated."));
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("{id:int}/activate")]
         public IActionResult Activate(int id)
         {

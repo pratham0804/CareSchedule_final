@@ -13,6 +13,5 @@ namespace CareSchedule.Services.Interface
         void ActivateUser(int id);
         void LockUser(int id);
         void UnlockUser(int id);
-        void ResetPassword(int id);
     }
 }

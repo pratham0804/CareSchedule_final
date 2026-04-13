@@ -1,15 +1,18 @@
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
 using CareSchedule.Services.Interface;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("api/masterdata")]
+    [Authorize]
     [Produces("application/json")]
     public class ProviderServicesController(IProviderServiceMappingService _mappingservice) : ControllerBase
     {
+        [Authorize(Roles = "Admin")]
         [HttpPost("provider-services")]
         public IActionResult Assign([FromBody] ProviderServiceCreateDto dto)
         {
@@ -32,6 +35,7 @@ namespace CareSchedule.API.Controllers
             return Ok(ApiResponse<object>.Ok(items));
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("provider-services/{id:int}")]
         public IActionResult Remove(int id)
         {
@@ -40,4 +44,3 @@ namespace CareSchedule.API.Controllers
         }
     }
 }
-

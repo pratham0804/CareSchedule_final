@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
@@ -7,25 +8,25 @@ namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("availability-blocks")]
+    [Authorize(Roles = "Provider,FrontDesk,Admin")]
     public class AvailabilityBlocksController(IAvailabilityService _availabilityservice) : ControllerBase
     {
-        // POST /availability-blocks
         [HttpPost]
+        [Authorize(Roles = "Provider,Admin")]
         public ActionResult<ApiResponse<IdResponseDto>> Create([FromBody] CreateAvailabilityBlockRequestDto dto)
         {
             var id = _availabilityservice.CreateBlock(dto);
             return ApiResponse<IdResponseDto>.Ok(new IdResponseDto { Id = id }, "Block created.");
         }
 
-        // DELETE /availability-blocks/{blockId}
         [HttpDelete("{blockId:int}")]
+        [Authorize(Roles = "Provider,Admin")]
         public ActionResult<ApiResponse<object>> Delete(int blockId)
         {
             _availabilityservice.RemoveBlock(blockId);
             return ApiResponse<object>.Ok(null, "Block removed.");
         }
 
-        // GET /availability-blocks?providerId=&siteId=&date=
         [HttpGet]
         public ActionResult<ApiResponse<IEnumerable<AvailabilityBlockResponseDto>>> List([FromQuery] int providerId, [FromQuery] int siteId, [FromQuery] string? date)
         {

@@ -10,5 +10,6 @@ namespace CareSchedule.Repositories.Interface
         void Update(CapacityRule entity);
         CapacityRule? GetById(int ruleId);
         IEnumerable<CapacityRule> Search(string? scope, string? status);
+        IEnumerable<CapacityRule> GetActiveByDate(DateOnly date);
     }
 }

@@ -1,12 +1,14 @@
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
 using CareSchedule.Services.Interface;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("api/admin/systemconfigs")]
+    [Authorize(Roles = "Admin")]
     public class SystemConfigsController(ISystemConfigService _systemconfigservice) : ControllerBase
     {
         [HttpGet]

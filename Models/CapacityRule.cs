@@ -9,6 +9,8 @@ public partial class CapacityRule
 
     public string Scope { get; set; } = null!;
 
+    public int? ScopeId { get; set; }
+
     public int? MaxApptsPerDay { get; set; }
 
     public int? MaxConcurrentRooms { get; set; }

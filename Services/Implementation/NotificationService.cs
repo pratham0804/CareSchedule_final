@@ -20,6 +20,12 @@ namespace CareSchedule.Services.Implementation
             return items.Select(Map).ToList();
         }
 
+        public int GetUnreadCount(int userId)
+        {
+            if (userId <= 0) throw new ArgumentException("Invalid userId.");
+            return _notifRepo.CountUnreadByUserId(userId);
+        }
+
         public void MarkAsRead(int notificationId)
         {
             var entity = _notifRepo.GetById(notificationId);

@@ -8,7 +8,8 @@ namespace CareSchedule.Services.Implementation
     public class ProviderServiceMappingService(
             IProviderServiceRepository _psRepo,
             IProviderRepository _providerRepo,
-            IServiceRepository _serviceRepo) : IProviderServiceMappingService
+            IServiceRepository _serviceRepo,
+            IAuditLogService _auditService) : IProviderServiceMappingService
     {
         public ProviderServiceDto AssignServiceToProvider(ProviderServiceCreateDto dto)
         {
@@ -34,6 +35,13 @@ namespace CareSchedule.Services.Implementation
             };
 
             entity = _psRepo.Create(entity);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "AssignServiceToProvider",
+                Resource = "ProviderService",
+                Metadata = $"{{\"psid\":{entity.Psid},\"providerId\":{entity.ProviderId},\"serviceId\":{entity.ServiceId}}}"
+            });
 
             return new ProviderServiceDto
             {
@@ -67,6 +75,13 @@ namespace CareSchedule.Services.Implementation
                 ?? throw new KeyNotFoundException($"ProviderService mapping with ID {psid} not found.");
 
             _psRepo.Delete(entity);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "RemoveProviderServiceMapping",
+                Resource = "ProviderService",
+                Metadata = $"{{\"psid\":{psid},\"providerId\":{entity.ProviderId},\"serviceId\":{entity.ServiceId}}}"
+            });
         }
 
         private static ProviderServiceDto Map(ProviderService ps) => new()

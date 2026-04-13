@@ -38,5 +38,14 @@ namespace CareSchedule.Repositories.Implementation
 
             return q.OrderByDescending(r => r.EffectiveFrom).ToList();
         }
+
+        public IEnumerable<CapacityRule> GetActiveByDate(DateOnly date)
+        {
+            return _db.CapacityRules
+                .Where(r => r.Status == "Active"
+                    && r.EffectiveFrom <= date
+                    && (r.EffectiveTo == null || r.EffectiveTo >= date))
+                .ToList();
+        }
     }
 }

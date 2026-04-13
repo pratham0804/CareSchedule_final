@@ -9,7 +9,7 @@ using CareSchedule.Services.Interface;
 
 namespace CareSchedule.Services.Implementation
 {
-    public class ResourceHoldService(IResourceHoldRepository _holdRepo, IAuditLogService _auditService) : IResourceHoldService
+    public class ResourceHoldService(IResourceHoldRepository _holdRepo, ICalendarEventRepository _calendarRepo, IAuditLogService _auditService) : IResourceHoldService
     {
         public ResourceHoldResponseDto Create(ResourceHoldCreateDto dto)
         {
@@ -38,6 +38,18 @@ namespace CareSchedule.Services.Implementation
             };
 
             _holdRepo.Add(entity);
+
+            _calendarRepo.Add(new CalendarEvent
+            {
+                EntityType = "Hold",
+                EntityId = entity.HoldId,
+                ProviderId = null,
+                SiteId = entity.SiteId,
+                RoomId = entity.ResourceType.Equals("Room", StringComparison.OrdinalIgnoreCase) ? entity.ResourceId : null,
+                StartTime = entity.StartTime,
+                EndTime = entity.EndTime,
+                Status = "Active"
+            });
 
             _auditService.CreateAudit(new AuditLogCreateDto
             {
@@ -103,6 +115,8 @@ namespace CareSchedule.Services.Implementation
 
             entity.Status = "Released";
             _holdRepo.Update(entity);
+
+            _calendarRepo.DeleteByEntity("Hold", holdId);
 
             _auditService.CreateAudit(new AuditLogCreateDto
             {

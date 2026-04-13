@@ -88,6 +88,8 @@ builder.Services.AddScoped<ISystemConfigService, SystemConfigService>();
 builder.Services.AddScoped<IHolidayRepository, HolidayRepository>();
 builder.Services.AddScoped<IHolidayService, HolidayService>();
 
+builder.Services.AddScoped<IBlackoutRepository, BlackoutRepository>();
+
 builder.Services.AddScoped<IProviderRepository, ProviderRepository>();
 builder.Services.AddScoped<IServiceRepository, ServiceRepository>();
 builder.Services.AddScoped<IProviderServiceRepository, ProviderServiceRepository>();
@@ -139,6 +141,9 @@ builder.Services.AddScoped<IReportService, ReportService>();
 // Billing
 builder.Services.AddScoped<IChargeRefRepository, ChargeRefRepository>();
 builder.Services.AddScoped<IBillingService, BillingService>();
+
+// Background Services
+builder.Services.AddHostedService<CareSchedule.API.BackgroundServices.ReminderDispatchService>();
 
 var app = builder.Build();
 

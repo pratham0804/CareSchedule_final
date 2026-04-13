@@ -1,12 +1,14 @@
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
 using CareSchedule.Services.Interface;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("api/iam/auditlogs")]
+    [Authorize(Roles = "Admin")]
     public class AuditLogsController(IAuditLogService _auditservice) : ControllerBase
     {
         [HttpGet]

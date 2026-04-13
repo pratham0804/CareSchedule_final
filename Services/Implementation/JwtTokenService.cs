@@ -8,27 +8,29 @@ using CareSchedule.Services.Interface;
 
 namespace CareSchedule.Services.Implementation
 {
-    public class JwtTokenService : IJwtTokenService
+    public class JwtTokenService(IConfiguration _configuration) : IJwtTokenService
     {
-        private readonly IConfiguration _configuration;
+        public const string ClaimSiteId = "SiteId";
+        public const string ClaimProviderId = "ProviderId";
 
-        public JwtTokenService(IConfiguration configuration)
+        public string GenerateToken(User user, int? siteId = null)
         {
-            _configuration = configuration;
-        }
-
-        public string GenerateToken(User user)
-        {
-            var claims = new[]
+            var claims = new List<Claim>
             {
-                new Claim(JwtRegisteredClaimNames.Sub, user.UserId.ToString()),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email),
-                new Claim(ClaimTypes.Name, user.Name),
-                new Claim(ClaimTypes.Role, user.Role)  // ✅ ROLE CLAIM
+                new(JwtRegisteredClaimNames.Sub, user.UserId.ToString()),
+                new(JwtRegisteredClaimNames.Email, user.Email),
+                new(ClaimTypes.Name, user.Name),
+                new(ClaimTypes.Role, user.Role)
             };
 
+            if (siteId.HasValue)
+                claims.Add(new Claim(ClaimSiteId, siteId.Value.ToString()));
+
+            if (user.ProviderId.HasValue)
+                claims.Add(new Claim(ClaimProviderId, user.ProviderId.Value.ToString()));
+
             var key = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(_configuration["Jwt:Key"])
+                Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!)
             );
 
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -38,7 +40,7 @@ namespace CareSchedule.Services.Implementation
                 audience: _configuration["Jwt:Audience"],
                 claims: claims,
                 expires: DateTime.UtcNow.AddMinutes(
-                    int.Parse(_configuration["Jwt:ExpiryMinutes"])
+                    int.Parse(_configuration["Jwt:ExpiryMinutes"]!)
                 ),
                 signingCredentials: creds
             );

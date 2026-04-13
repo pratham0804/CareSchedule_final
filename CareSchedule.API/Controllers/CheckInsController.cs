@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
@@ -6,9 +7,11 @@ using CareSchedule.Services.Interface;
 namespace CareSchedule.API.Controllers
 {
     [ApiController]
+    [Authorize(Roles = "FrontDesk,Provider,Nurse,Admin")]
     public class CheckInsController(ICheckInService _checkinservice) : ControllerBase
     {
         [HttpPost("checkin/{appointmentId:int}")]
+        [Authorize(Roles = "FrontDesk,Admin")]
         public ActionResult<ApiResponse<CheckInResponseDto>> CheckIn(int appointmentId, [FromBody] CreateCheckInRequestDto dto)
         {
             var result = _checkinservice.CheckIn(appointmentId, dto);
@@ -16,6 +19,7 @@ namespace CareSchedule.API.Controllers
         }
 
         [HttpPatch("checkins/{checkInId:int}/assign-room")]
+        [Authorize(Roles = "FrontDesk,Admin")]
         public ActionResult<ApiResponse<CheckInResponseDto>> AssignRoom(int checkInId, [FromBody] AssignRoomRequestDto dto)
         {
             var result = _checkinservice.AssignRoom(checkInId, dto);
@@ -23,6 +27,7 @@ namespace CareSchedule.API.Controllers
         }
 
         [HttpPatch("checkins/{checkInId:int}/in-room")]
+        [Authorize(Roles = "FrontDesk,Admin")]
         public ActionResult<ApiResponse<CheckInResponseDto>> MoveToRoom(int checkInId)
         {
             var result = _checkinservice.MoveToRoom(checkInId);
@@ -30,6 +35,7 @@ namespace CareSchedule.API.Controllers
         }
 
         [HttpPatch("checkins/{checkInId:int}/status")]
+        [Authorize(Roles = "FrontDesk,Admin")]
         public ActionResult<ApiResponse<CheckInResponseDto>> UpdateStatus(int checkInId, [FromBody] UpdateCheckInStatusDto dto)
         {
             var result = _checkinservice.UpdateStatus(checkInId, dto);
@@ -37,6 +43,7 @@ namespace CareSchedule.API.Controllers
         }
 
         [HttpPatch("checkins/{checkInId:int}/with-provider")]
+        [Authorize(Roles = "FrontDesk,Provider,Admin")]
         public ActionResult<ApiResponse<CheckInResponseDto>> StartConsultation(int checkInId)
         {
             var result = _checkinservice.StartConsultation(checkInId);

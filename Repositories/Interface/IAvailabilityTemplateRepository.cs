@@ -10,5 +10,6 @@ namespace CareSchedule.Repositories.Interface
         AvailabilityTemplate? GetById(int templateId);
         IEnumerable<AvailabilityTemplate> List(int providerId, int siteId);
         IEnumerable<AvailabilityTemplate> ListBySiteActive(int siteId);
+        bool AnyActiveByProvider(int providerId);
     }
 }

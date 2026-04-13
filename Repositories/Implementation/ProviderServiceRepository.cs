@@ -62,5 +62,10 @@ namespace CareSchedule.Repositories.Implementation
                       .Where(ps => ps.ProviderId == providerId && ps.Status == "Active")
                       .ToList();
         }
+
+        public bool AnyActiveByService(int serviceId)
+        {
+            return _db.ProviderServices.Any(ps => ps.ServiceId == serviceId && ps.Status == "Active");
+        }
     }
 }

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
@@ -7,6 +8,7 @@ namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("roster-assignments")]
+    [Authorize(Roles = "Operations,Admin")]
     public class RosterAssignmentsController(IRosterService _rosterassignmentservice) : ControllerBase
     {
         [HttpPost]

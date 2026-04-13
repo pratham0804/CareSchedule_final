@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
@@ -7,6 +8,7 @@ namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("charges")]
+    [Authorize(Roles = "FrontDesk,Admin")]
     public class ChargesController(IBillingService _billingservice) : ControllerBase
     {
         [HttpPost]

@@ -20,5 +20,7 @@ namespace CareSchedule.Repositories.Interface
             TimeOnly end,
             params string[] statuses
         );
+
+        IEnumerable<PublishedSlot> FindBySiteDateRange(int siteId, DateOnly startDate, DateOnly endDate, params string[] statuses);
     }
 }

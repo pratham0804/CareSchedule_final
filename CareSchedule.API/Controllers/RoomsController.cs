@@ -1,12 +1,14 @@
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
 using CareSchedule.Services.Interface;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("api/masterdata/rooms")]
+    [Authorize]
     public class RoomsController(IRoomService _roomservice) : ControllerBase
     {
         [HttpGet]
@@ -17,6 +19,7 @@ namespace CareSchedule.API.Controllers
         public ActionResult<ApiResponse<RoomDto>> Get(int id)
             => Ok(ApiResponse<RoomDto>.Ok(_roomservice.GetRoom(id)));
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public ActionResult<ApiResponse<RoomDto>> Create([FromBody] RoomCreateDto dto)
         {
@@ -25,6 +28,7 @@ namespace CareSchedule.API.Controllers
             return CreatedAtAction(nameof(Get), new { id = created.RoomId }, ApiResponse<RoomDto>.Ok(created, "Room created."));
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id:int}")]
         public ActionResult<ApiResponse<RoomDto>> Update(int id, [FromBody] RoomUpdateDto dto)
         {
@@ -32,6 +36,7 @@ namespace CareSchedule.API.Controllers
             return Ok(ApiResponse<RoomDto>.Ok(_roomservice.UpdateRoom(id, dto), "Room updated."));
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id:int}")]
         public ActionResult<ApiResponse<object>> Deactivate(int id)
         {
@@ -39,6 +44,7 @@ namespace CareSchedule.API.Controllers
             return Ok(ApiResponse<object>.Ok(new { id }, "Room deactivated."));
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("{id:int}/activate")]
         public ActionResult<ApiResponse<object>> Activate(int id)
         {

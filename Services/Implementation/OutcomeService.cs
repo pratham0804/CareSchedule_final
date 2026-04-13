@@ -42,6 +42,23 @@ namespace CareSchedule.Services.Implementation
             };
             _outcomeRepo.Add(entity);
 
+            var slot = _slotRepo.FindExact(appt.ProviderId, appt.SiteId, appt.SlotDate, appt.StartTime, appt.EndTime);
+            if (slot != null && slot.Status != "Closed")
+            {
+                slot.Status = "Closed";
+                _slotRepo.Update(slot);
+            }
+
+            _chargeRepo.Add(new ChargeRef
+            {
+                AppointmentId = appointmentId,
+                ServiceId = appt.ServiceId,
+                ProviderId = appt.ProviderId,
+                Amount = 0,
+                Currency = "USD",
+                Status = "Open"
+            });
+
             _notifRepo.Add(new Notification
             {
                 UserId = appt.PatientId,

@@ -6,7 +6,11 @@ using System.Collections.Generic;
 
 namespace CareSchedule.Services.Implementation
 {
-    public class SiteService(ISiteRepository _siterepo) : ISiteService
+    public class SiteService(
+        ISiteRepository _siterepo,
+        IAuditLogService _auditService,
+        IAvailabilityTemplateRepository _templateRepo,
+        IAppointmentRepository _appointmentRepo) : ISiteService
     {
         public List<SiteDto> SearchSite(SiteSearchQuery q)
         {
@@ -42,6 +46,14 @@ namespace CareSchedule.Services.Implementation
                 Status = "Active"
             };
             e = _siterepo.Create(e);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "CreateSite",
+                Resource = "Site",
+                Metadata = $"{{\"siteId\":{e.SiteId},\"name\":\"{e.Name}\"}}"
+            });
+
             return Map(e);
         }
 
@@ -55,6 +67,14 @@ namespace CareSchedule.Services.Implementation
             if (!string.IsNullOrWhiteSpace(dto.Timezone)) e.Timezone = dto.Timezone.Trim();
 
             _siterepo.Update(e);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "UpdateSite",
+                Resource = "Site",
+                Metadata = $"{{\"siteId\":{e.SiteId}}}"
+            });
+
             return Map(e);
         }
 
@@ -62,14 +82,44 @@ namespace CareSchedule.Services.Implementation
         {
             var e = _siterepo.Get(id);
             if (e is null) throw new KeyNotFoundException("Site not found.");
-            if (e.Status != "Inactive") { e.Status = "Inactive"; _siterepo.Update(e); }
+            if (e.Status != "Inactive")
+            {
+                var activeTemplates = _templateRepo.ListBySiteActive(id);
+                if (activeTemplates.Any())
+                    throw new InvalidOperationException("Cannot deactivate site: active availability templates exist.");
+
+                var upcomingAppts = _appointmentRepo.Search(null, null, id, null, "Booked");
+                if (upcomingAppts.Any())
+                    throw new InvalidOperationException("Cannot deactivate site: upcoming booked appointments exist.");
+
+                e.Status = "Inactive";
+                _siterepo.Update(e);
+
+                _auditService.CreateAudit(new AuditLogCreateDto
+                {
+                    Action = "DeactivateSite",
+                    Resource = "Site",
+                    Metadata = $"{{\"siteId\":{e.SiteId}}}"
+                });
+            }
         }
 
         public void ActivateSite(int id)
         {
             var e = _siterepo.Get(id);
             if (e is null) throw new KeyNotFoundException("Site not found.");
-            if (e.Status != "Active") { e.Status = "Active"; _siterepo.Update(e); }
+            if (e.Status != "Active")
+            {
+                e.Status = "Active";
+                _siterepo.Update(e);
+
+                _auditService.CreateAudit(new AuditLogCreateDto
+                {
+                    Action = "ActivateSite",
+                    Resource = "Site",
+                    Metadata = $"{{\"siteId\":{e.SiteId}}}"
+                });
+            }
         }
 
         private static SiteDto Map(Site s) => new()

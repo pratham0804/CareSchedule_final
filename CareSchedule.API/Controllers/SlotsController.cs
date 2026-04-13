@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using CareSchedule.API.Contracts;
 using CareSchedule.DTOs;
@@ -7,6 +8,7 @@ namespace CareSchedule.API.Controllers
 {
     [ApiController]
     [Route("slots")]
+    [Authorize(Roles = "FrontDesk,Patient,Provider,Nurse,Tech,Admin")]
     public class SlotsController(IAvailabilityService _availabilityservice) : ControllerBase
     {
         // GET /slots?providerId=&serviceId=&siteId=&date=YYYY-MM-DD

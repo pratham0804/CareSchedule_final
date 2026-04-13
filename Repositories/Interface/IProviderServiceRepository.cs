@@ -11,5 +11,6 @@ namespace CareSchedule.Repositories.Interface
         ProviderService Create(ProviderService entity);
         void Delete(ProviderService entity);
         IEnumerable<ProviderService> GetActiveByProvider(int providerId);
+        bool AnyActiveByService(int serviceId);
     }
 }

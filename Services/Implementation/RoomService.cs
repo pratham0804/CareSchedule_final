@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace CareSchedule.Services.Implementation
 {
-    public class RoomService(IRoomRepository _roomrepo) : IRoomService
+    public class RoomService(IRoomRepository _roomrepo, IAuditLogService _auditService) : IRoomService
     {
         public List<RoomDto> SearchRoom(RoomSearchQuery q)
         {
@@ -17,7 +17,7 @@ namespace CareSchedule.Services.Implementation
 
             var (items, _) = _roomrepo.Search(
                 roomName: q.RoomName,
-                roomType: null,            // or q.RoomType if you have it in your DTO
+                roomType: null,
                 status: q.Status,
                 siteId: q.SiteId,
                 page: page,
@@ -52,6 +52,14 @@ namespace CareSchedule.Services.Implementation
                 Status = "Active"
             };
             e = _roomrepo.Create(e);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "CreateRoom",
+                Resource = "Room",
+                Metadata = $"{{\"roomId\":{e.RoomId},\"siteId\":{e.SiteId},\"name\":\"{e.RoomName}\"}}"
+            });
+
             return Map(e);
         }
 
@@ -66,6 +74,14 @@ namespace CareSchedule.Services.Implementation
             if (dto.AttributesJson is not null) e.AttributesJson = dto.AttributesJson;
 
             _roomrepo.Update(e);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "UpdateRoom",
+                Resource = "Room",
+                Metadata = $"{{\"roomId\":{e.RoomId}}}"
+            });
+
             return Map(e);
         }
 
@@ -73,14 +89,36 @@ namespace CareSchedule.Services.Implementation
         {
             var e = _roomrepo.Get(id);
             if (e is null) throw new KeyNotFoundException("Room not found.");
-            if (e.Status != "Inactive") { e.Status = "Inactive"; _roomrepo.Update(e); }
+            if (e.Status != "Inactive")
+            {
+                e.Status = "Inactive";
+                _roomrepo.Update(e);
+
+                _auditService.CreateAudit(new AuditLogCreateDto
+                {
+                    Action = "DeactivateRoom",
+                    Resource = "Room",
+                    Metadata = $"{{\"roomId\":{e.RoomId}}}"
+                });
+            }
         }
 
         public void ActivateRoom(int id)
         {
             var e = _roomrepo.Get(id);
             if (e is null) throw new KeyNotFoundException("Room not found.");
-            if (e.Status != "Active") { e.Status = "Active"; _roomrepo.Update(e); }
+            if (e.Status != "Active")
+            {
+                e.Status = "Active";
+                _roomrepo.Update(e);
+
+                _auditService.CreateAudit(new AuditLogCreateDto
+                {
+                    Action = "ActivateRoom",
+                    Resource = "Room",
+                    Metadata = $"{{\"roomId\":{e.RoomId}}}"
+                });
+            }
         }
 
         private static RoomDto Map(Room r) => new()

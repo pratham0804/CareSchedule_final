@@ -5,7 +5,11 @@ using CareSchedule.Services.Interface;
 
 namespace CareSchedule.Services.Implementation
 {
-    public class ProviderMasterService(IProviderRepository _providerrepo) : IProviderMasterService
+    public class ProviderMasterService(
+        IProviderRepository _providerrepo,
+        IAuditLogService _auditService,
+        IAvailabilityTemplateRepository _templateRepo,
+        IAppointmentRepository _appointmentRepo) : IProviderMasterService
     {
         public List<ProviderDto> GetAllProviders()
         {
@@ -34,6 +38,14 @@ namespace CareSchedule.Services.Implementation
             };
 
             entity = _providerrepo.Create(entity);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "CreateProvider",
+                Resource = "Provider",
+                Metadata = $"{{\"providerId\":{entity.ProviderId},\"name\":\"{entity.Name}\"}}"
+            });
+
             return Map(entity);
         }
 
@@ -59,6 +71,14 @@ namespace CareSchedule.Services.Implementation
                 entity.ContactInfo = dto.ContactInfo.Trim();
 
             _providerrepo.Update(entity);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "UpdateProvider",
+                Resource = "Provider",
+                Metadata = $"{{\"providerId\":{entity.ProviderId}}}"
+            });
+
             return Map(entity);
         }
 
@@ -69,8 +89,22 @@ namespace CareSchedule.Services.Implementation
 
             if (entity.Status == "Inactive") return;
 
+            if (_templateRepo.AnyActiveByProvider(id))
+                throw new InvalidOperationException("Cannot deactivate provider: active availability templates exist.");
+
+            var upcomingAppts = _appointmentRepo.Search(null, id, null, null, "Booked");
+            if (upcomingAppts.Any())
+                throw new InvalidOperationException("Cannot deactivate provider: upcoming booked appointments exist.");
+
             entity.Status = "Inactive";
             _providerrepo.Update(entity);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "DeactivateProvider",
+                Resource = "Provider",
+                Metadata = $"{{\"providerId\":{entity.ProviderId}}}"
+            });
         }
 
         public void ActivateProvider(int id)
@@ -82,6 +116,13 @@ namespace CareSchedule.Services.Implementation
 
             entity.Status = "Active";
             _providerrepo.Update(entity);
+
+            _auditService.CreateAudit(new AuditLogCreateDto
+            {
+                Action = "ActivateProvider",
+                Resource = "Provider",
+                Metadata = $"{{\"providerId\":{entity.ProviderId}}}"
+            });
         }
 
         private static ProviderDto Map(Provider p) => new()

@@ -36,6 +36,7 @@ namespace CareSchedule.Services.Implementation
                 Role = dto.Role.Trim(),
                 Email = dto.Email.Trim(),
                 Phone = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim(),
+                ProviderId = dto.ProviderId,
                 Status = "Active"
             };
             e = _userrepo.Create(e);
@@ -51,6 +52,7 @@ namespace CareSchedule.Services.Implementation
             if (!string.IsNullOrWhiteSpace(dto.Role)) e.Role = dto.Role.Trim();
             if (!string.IsNullOrWhiteSpace(dto.Email)) e.Email = dto.Email.Trim();
             if (dto.Phone is not null) e.Phone = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim();
+            if (dto.ProviderId.HasValue) e.ProviderId = dto.ProviderId;
 
             _userrepo.Update(e);
             return Map(e);
@@ -70,19 +72,24 @@ namespace CareSchedule.Services.Implementation
             if (e.Status != "Active") { e.Status = "Active"; _userrepo.Update(e); }
         }
 
-         public void LockUser(int id)
+        public void LockUser(int id)
         {
-            throw new NotImplementedException();
+            var e = _userrepo.Get(id);
+            if (e is null) throw new KeyNotFoundException("User not found.");
+            if (string.Equals(e.Status, "Locked", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("User is already locked.");
+            e.Status = "Locked";
+            _userrepo.Update(e);
         }
 
         public void UnlockUser(int id)
         {
-            throw new NotImplementedException();
-        }
-
-        public void ResetPassword(int id)
-        {
-            throw new NotImplementedException();
+            var e = _userrepo.Get(id);
+            if (e is null) throw new KeyNotFoundException("User not found.");
+            if (!string.Equals(e.Status, "Locked", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("User is not locked.");
+            e.Status = "Active";
+            _userrepo.Update(e);
         }
         
         private static UserDto Map(User u) => new()
@@ -92,7 +99,8 @@ namespace CareSchedule.Services.Implementation
             Role = u.Role,
             Email = u.Email,
             Phone = u.Phone,
-            Status = u.Status
+            Status = u.Status,
+            ProviderId = u.ProviderId
         };
     }
 }

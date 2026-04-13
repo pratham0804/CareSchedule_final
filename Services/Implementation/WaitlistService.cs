@@ -80,8 +80,8 @@ namespace CareSchedule.Services.Implementation
         {
             var entity = _waitlistRepo.GetById(waitId);
             if (entity == null) throw new KeyNotFoundException($"Waitlist entry {waitId} not found.");
-            if (entity.Status != "Waiting")
-                throw new ArgumentException("Only entries with status 'Waiting' can be filled.");
+            if (entity.Status is not ("Open" or "Notified"))
+                throw new ArgumentException("Only entries with status 'Open' or 'Notified' can be filled.");
 
             entity.Status = "Filled";
             _waitlistRepo.Update(entity);

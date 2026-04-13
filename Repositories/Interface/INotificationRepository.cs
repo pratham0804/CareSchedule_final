@@ -7,6 +7,7 @@ namespace CareSchedule.Repositories.Interface
         void Add(Notification entity);
         Notification? GetById(int notificationId);
         IEnumerable<Notification> GetByUserId(int userId);
+        int CountUnreadByUserId(int userId);
         void Update(Notification entity);
     }
 }
